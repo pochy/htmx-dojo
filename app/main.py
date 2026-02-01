@@ -1,7 +1,9 @@
+from contextlib import asynccontextmanager
 from typing import Annotated
-from fastapi import Depends, Form, FastAPI, HTTPException, Query
+from fastapi import Depends, Form, FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlmodel import Field, Session, SQLModel, create_engine, select, insert
+from fastapi.templating import Jinja2Templates
 
 
 class Todos(SQLModel, table=True):
@@ -29,39 +31,29 @@ def get_session():
 SessionDep = Annotated[Session, Depends(get_session)]
 
 
-app = FastAPI()
-
-
-@app.on_event("startup")
-def on_startup():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     create_db_and_table()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
+
+templates = Jinja2Templates(directory="app/templates")
 
 
 @app.get("/", response_class=HTMLResponse)
 async def root(
+    request: Request,
     session: SessionDep,
     offset: int = 0,
     limit: Annotated[int, Query(le=100)] = 100,
 ) -> HTMLResponse:
     todos = session.exec(select(Todos).offset(offset).limit(limit)).all()
-    items = "".join(f'<li id="todo-{t.id}">{t.title}</li>' for t in todos)
-    return HTMLResponse(content=f"""
-    <html>
-        <head>
-            <title>Todo</title>
-        </head>
-        <body>
-            <h1>Look</h1>
-            <form action="/add" method="post">
-                <input type="text" name="title" placeholder="Add a new todo">
-                <button type="submit">Add</button>
-            </form>
-            <ul>
-                {items}
-            </ul>
-            </body>
-        </html>
-    """)
+    return templates.TemplateResponse(
+        request=request, name="index.html", context={"todos": todos}
+    )
+
 
 @app.post("/add")
 async def add(session: SessionDep, title: Annotated[str, Form()]) -> RedirectResponse:
