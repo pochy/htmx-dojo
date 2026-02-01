@@ -2,8 +2,9 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 from fastapi import Depends, Form, FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlmodel import Field, Session, SQLModel, create_engine, select, insert
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from sqlmodel import Field, Session, SQLModel, create_engine, select, insert
 
 
 class Todos(SQLModel, table=True):
@@ -39,6 +40,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
 templates = Jinja2Templates(directory="app/templates")
 
 
@@ -55,9 +58,27 @@ async def root(
     )
 
 
-@app.post("/add")
-async def add(session: SessionDep, title: Annotated[str, Form()]) -> RedirectResponse:
+@app.post("/", response_class=HTMLResponse)
+async def add(
+    session: SessionDep,
+    title: Annotated[str, Form()],
+) -> HTMLResponse:
+    """通常送信（JS 無効時などのフォールバック）"""
     todo = Todos(title=title, is_done=False)
     session.add(todo)
     session.commit()
     return RedirectResponse(url="/", status_code=303)
+
+
+@app.post("/todos", response_class=HTMLResponse)
+async def add_todo_htmx(
+    session: SessionDep,
+    title: Annotated[str, Form()],
+) -> HTMLResponse:
+    """HTMX 用: 追加して新しい 1 行（部分 HTML）だけ返す"""
+    todo = Todos(title=title, is_done=False)
+    session.add(todo)
+    session.commit()
+    return HTMLResponse(
+        content=f'<li><a href="/{todo.id}">{todo.title}</a></li>'
+    )

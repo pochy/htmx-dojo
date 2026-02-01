@@ -1,15 +1,16 @@
 <head>
   <title>Todo</title>
+  <script src="{{ url_for('static', path='/htmx.js')}}" crossorigin="anonymous"></script>
 </head>
 <body>
   <h1>Look</h1>
-  <form action="/add" method="post">
+  <form action="/" method="post" hx-post="/todos" hx-target="#todos" hx-swap="beforeend">
     <input type="text" name="title" placeholder="Add a new todo">
     <button type="submit">Add</button>
   </form>
-  <ul>
+  <ul id="todos">
     {% for todo in todos %}
-    <li><a href="{{ todo.href }}">{{todo.title}}</a></li>
+    <li><a href="/{{ todo.id }}">{{ todo.title }}</a></li>
     {% endfor %}
   </ul>
 </body>

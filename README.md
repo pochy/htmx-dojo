@@ -50,12 +50,11 @@ htmx-dojo/
 ├─ app/
 │  ├─ main.py
 │  ├─ templates/
-│  │  └─ todos/
-│  │     ├─ page.html      # 全体レイアウト
-│  │     ├─ _form.html     # 追加フォーム・エラー表示
-│  │     ├─ _list.html     # 一覧部分
-│  │     ├─ _row.html      # 1 行（表示用）
-│  │     └─ _edit_row.html # 1 行（編集用）
+│  │  ├─ page.html      # 全体レイアウト
+│  │  ├─ _form.html     # 追加フォーム・エラー表示
+│  │  ├─ _list.html     # 一覧部分
+│  │  ├─ _row.html      # 1 行（表示用）
+│  │  └─ _edit_row.html # 1 行（編集用）
 │  └─ static/
 │     └─ app.css
 ├─ tests/
@@ -91,14 +90,14 @@ htmx-dojo/
 
 #### Step 2: 完了の切り替え（行だけ更新）
 
-* 各行のボタンに `hx-patch="/todos/{id}/toggle"`（POST でも可）を付ける
+* 各行のボタンに `hx-patch="/{id}/toggle"`（POST でも可）を付ける
 * サーバーは **更新後の 1 行分の HTML** を返す
 * `hx-target="closest li"` で行単位で差し替える
 
 #### Step 3: インライン編集（表示 ↔ 編集フォームの切り替え）
 
-* 「編集」クリックで `hx-get="/todos/{id}/edit"` を呼び、行を編集フォームに差し替える
-* 「保存」で `hx-put="/todos/{id}"` を送り、行を表示モードに戻す（更新済み HTML を返す）
+* 「編集」クリックで `hx-get="/{id}/edit"` を呼び、行を編集フォームに差し替える
+* 「保存」で `hx-put="/{id}"` を送り、行を表示モードに戻す（更新済み HTML を返す）
 
 #### Step 4: バリデーションをリロードなしで表示
 
@@ -126,14 +125,14 @@ htmx-dojo/
 
 #### Step 8: 削除（確認のうえ行を削除）
 
-* 削除ボタンに `hx-delete="/todos/{id}"` と `hx-confirm="削除しますか？"` を付ける
+* 削除ボタンに `hx-delete="/{id}"` と `hx-confirm="削除しますか？"` を付ける
 * 成功時は空レスポンスと `hx-swap="delete"`、または削除後の行用 HTML を返す
 
 ### 発展スコープ（習得すると応用力が伸びる）
 
 * 「もっと読み込む」でページング（ボタンで次のページを append）
 * `hx-boost="true"` でリンク遷移も部分更新に寄せる（段階的な移行）
-* ポーリングで他端末の更新を反映：`hx-get="/todos/fragment"` + `hx-trigger="every 5s"`
+* ポーリングで他端末の更新を反映：`hx-get="/fragment"` + `hx-trigger="every 5s"`
 * SSE でリアルタイム更新（FastAPI の StreamingResponse を利用）
 
 ---
@@ -142,11 +141,11 @@ htmx-dojo/
 
 * **JSON API は作らない**：返すのは原則として HTML（フルページまたは部分）
 * **テンプレートを役割ごとに分割する**
-  * `todos/page.html` … 全体
-  * `todos/_list.html` … 一覧部分
-  * `todos/_row.html` … 1 行（表示）
-  * `todos/_edit_row.html` … 1 行（編集）
-  * `todos/_form.html` … 追加フォームとエラー表示
+  * `page.html` … 全体
+  * `_list.html` … 一覧部分
+  * `_row.html` … 1 行（表示）
+  * `_edit_row.html` … 1 行（編集）
+  * `_form.html` … 追加フォームとエラー表示
 * **1 アクション ＝ 1 エンドポイント ＝ 1 部分テンプレートの返却**に揃えると習得が早い
 
 ---
