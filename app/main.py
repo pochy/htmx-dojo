@@ -58,16 +58,18 @@ async def root(
     )
 
 
-@app.post("/", response_class=HTMLResponse)
+@app.get("/", response_class=HTMLResponse)
 async def add(
+    request: Request,
     session: SessionDep,
-    title: Annotated[str, Form()],
+    offset: int = 0,
+    limit: Annotated[int, Query(le=100)] = 100,
 ) -> HTMLResponse:
     """通常送信（JS 無効時などのフォールバック）"""
-    todo = Todos(title=title, is_done=False)
-    session.add(todo)
-    session.commit()
-    return RedirectResponse(url="/", status_code=303)
+    todos = session.exec(select(Todos).offset(offset).limit(limit)).all()
+    return templates.TemplateResponse(
+        request=request, name="index.html", context={"todos": todos}
+    )
 
 
 @app.post("/todos", response_class=HTMLResponse)
@@ -79,6 +81,4 @@ async def add_todo_htmx(
     todo = Todos(title=title, is_done=False)
     session.add(todo)
     session.commit()
-    return HTMLResponse(
-        content=f'<li><a href="/{todo.id}">{todo.title}</a></li>'
-    )
+    return HTMLResponse(content=f'<li><a href="/{todo.id}">{todo.title}</a></li>')
